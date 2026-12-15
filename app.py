@@ -363,4 +363,4 @@ with tabs[1]:
                 st.error(f"Balance refresh failed: {exc}")
         st.warning("Use a read-only API token for this connection check. This screen does not submit trades or request trading permissions.")
     else:
-        st.info("Not connected. No balance or live account 
+        st.info("Not connected. No balance or live account data available. Please connect your Deriv account.")
