@@ -115,4 +115,4 @@ if uploaded:
 st.subheader("Live Signals")
 st.write("GBPUSD - SELL | Entry 1.28403 | SL 1.28568 | TP 1.28154")
 st.write("EURUSD - BUY | Waiting for Demand")
-st.write("GOLD - SELL | Waiting for Supply")
+st.write("GOLD - SELL | Waiting for 
