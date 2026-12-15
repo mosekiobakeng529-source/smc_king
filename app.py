@@ -1,120 +1,444 @@
+
 import streamlit as st
 import time
+import hmac
 
-OWNER_GMAIL = "mosekiobakeng529@gmail.com"
-st.set_page_config(page_title="SMC KING", page_icon="👑", layout="centered")
+st.set_page_config(
+    page_title="SMC KING | Institutional",
+    page_icon="♛",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
 
+# -----------------------------
+# CONFIGURATION
+# -----------------------------
+OWNER_GMAIL = st.secrets.get("OWNER_GMAIL", "")
+OWNER_PASSWORD = st.secrets.get("OWNER_PASSWORD", "")
+
+# -----------------------------
+# SESSION
+# -----------------------------
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+if "login_time" not in st.session_state:
+    st.session_state.login_time = 0
+
+if "mode" not in st.session_state:
+    st.session_state.mode = "SAFE"
+
+if "strategy" not in st.session_state:
+    st.session_state.strategy = "CHECK ALL"
+
+if "page" not in st.session_state:
+    st.session_state.page = "OVERVIEW"
+
+# -----------------------------
+# PREMIUM ANIMATED DESIGN
+# -----------------------------
 st.markdown("""
 <style>
-.stApp { background: #0A0A0A; color: white; }
-.gold-card {
-  background: #111111;
-  border: 1px solid #FFD700;
-  border-radius: 20px;
-  padding: 18px;
-  margin: 10px 0px;
-  text-align: center;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700&display=swap');
+
+:root {
+    --gold: #D8B15A;
+    --gold-light: #F5D98A;
+    --bg: #080A0D;
+    --panel: rgba(19,22,27,0.88);
+    --muted: #858B94;
 }
-.small { color: #777777; font-size: 11px; text-align: center; }
+
+.stApp {
+    background: var(--bg);
+    color: #F5F5F5;
+    font-family: 'DM Sans', sans-serif;
+}
+
+/* Animated premium background */
+.stApp::before {
+    content: "";
+    position: fixed;
+    inset: -50%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 20% 30%, rgba(190,140,40,.15), transparent 35%),
+        radial-gradient(ellipse at 80% 65%, rgba(120,85,25,.13), transparent 38%),
+        radial-gradient(ellipse at 50% 100%, rgba(210,170,80,.08), transparent 35%);
+    animation: goldflow 14s ease-in-out infinite alternate;
+}
+
+.stApp::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .12;
+    background-image:
+        linear-gradient(rgba(216,177,90,.10) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(216,177,90,.10) 1px, transparent 1px);
+    background-size: 55px 55px;
+    mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+@keyframes goldflow {
+    from { transform: translate(-2%, -1%) rotate(0deg); }
+    to { transform: translate(2%, 2%) rotate(7deg); }
+}
+
+.block-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1050px;
+    padding: 1.2rem 1rem 4rem;
+}
+
+header, footer, #MainMenu {
+    visibility: hidden;
+}
+
+/* Header */
+.brand {
+    font-family: 'Orbitron', sans-serif;
+    color: var(--gold-light);
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.subbrand {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 4px;
+}
+
+.status {
+    color: #E7C879;
+    font-size: 10px;
+    letter-spacing: 2px;
+    border: 1px solid rgba(216,177,90,.3);
+    border-radius: 30px;
+    padding: 7px 12px;
+    display: inline-block;
+}
+
+.panel {
+    background: linear-gradient(145deg, rgba(25,28,33,.96), rgba(12,14,18,.94));
+    border: 1px solid rgba(216,177,90,.20);
+    border-radius: 17px;
+    padding: 18px;
+    margin: 9px 0;
+    box-shadow: 0 10px 35px rgba(0,0,0,.2);
+}
+
+.panel-label {
+    color: #8D929A;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.panel-value {
+    color: var(--gold-light);
+    font-size: 25px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.panel-note {
+    color: #9299A2;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.section-title {
+    color: #F1D58E;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin: 23px 0 10px;
+}
+
+.gold-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #B99448, transparent);
+    margin: 15px 0;
+}
+
+/* Buttons */
 .stButton > button {
-  background: #111111 !important;
-  color: #FFD700 !important;
-  border: 1px solid #FFD700 !important;
-  border-radius: 15px !important;
-  width: 100%;
+    background: linear-gradient(135deg, #D9B45F, #A77D31) !important;
+    color: #111 !important;
+    border: none !important;
+    border-radius: 11px !important;
+    min-height: 43px;
+    font-weight: 700 !important;
+    letter-spacing: 1px;
+}
+
+.stButton > button:hover {
+    box-shadow: 0 0 20px rgba(216,177,90,.25);
+    transform: translateY(-1px);
+}
+
+div[data-baseweb="tab-list"] {
+    gap: 7px;
+}
+
+.stTextInput input, .stSelectbox div[data-baseweb="select"] {
+    background: #14171C !important;
+    border-color: rgba(216,177,90,.25) !important;
+    color: white !important;
+}
+
+.stRadio label, .stSelectbox label {
+    color: #D8D8D8 !important;
+}
+
+.small-print {
+    color: #666D76;
+    text-align: center;
+    font-size: 10px;
+    margin-top: 25px;
+}
+
+@media (max-width: 600px) {
+    .block-container {
+        padding: .8rem .7rem 3rem;
+    }
+    .brand { font-size: 22px; }
+    .panel { padding: 14px; }
+    .panel-value { font-size: 21px; }
 }
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown("<div style='text-align:center; font-size:85px;'>🤖</div>", unsafe_allow_html=True)
-st.markdown("<div style='text-align:center; color:#00FF88;'>● BOT ACTIVE</div>", unsafe_allow_html=True)
-st.title("SMC KING")
-st.markdown("<div style='text-align:center; color:#FFD700;'>SCALPER AI</div>", unsafe_allow_html=True)
-st.markdown("<div style='text-align:center; color:#888;'>ICT • SMC • ZONE TO ZONE</div>", unsafe_allow_html=True)
+# -----------------------------
+# LOGIN
+# -----------------------------
+if OWNER_GMAIL and OWNER_PASSWORD:
+    if st.session_state.logged_in and time.time() - st.session_state.login_time > 86400:
+        st.session_state.logged_in = False
 
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-if "mode" not in st.session_state:
-    st.session_state.mode = "SAFE"
-if "strategy" not in st.session_state:
-    st.session_state.strategy = "CHECK ALL"
+    if not st.session_state.logged_in:
+        st.markdown("""
+        <div style="text-align:center; padding:35px 0 20px">
+            <div class="brand">SMC KING</div>
+            <div class="subbrand">INSTITUTIONAL TRADING SYSTEM</div>
+            <div class="gold-line"></div>
+        </div>
+        """, unsafe_allow_html=True)
 
-if not st.session_state.logged_in:
-    st.markdown("<div class='gold-card'><b>👑 OWNER LOGIN</b></div>", unsafe_allow_html=True)
-    gmail = st.text_input("Gmail")
-    if st.button("LOGIN"):
-        if gmail.strip() == OWNER_GMAIL:
-            st.session_state.logged_in = True
-            st.session_state.login_time = time.time()
-            st.rerun()
-        else:
-            st.error("Access Denied")
-    st.stop()
+        st.markdown('<div class="section-title">OWNER AUTHENTICATION</div>', unsafe_allow_html=True)
+        email = st.text_input("Owner email")
+        password = st.text_input("Password", type="password")
 
-if "login_time" in st.session_state and time.time() - st.session_state.login_time > 86400:
-    st.session_state.logged_in = False
-    st.rerun()
+        if st.button("ACCESS TERMINAL", use_container_width=True):
+            valid_email = hmac.compare_digest(email.strip().lower(), OWNER_GMAIL.strip().lower())
+            valid_password = hmac.compare_digest(password, OWNER_PASSWORD)
 
-st.markdown("<div class='gold-card'><div style='color:#888;'>TOTAL BALANCE</div><div style='font-size:34px; color:#FFD700;'><b>$1,250.00</b></div><div style='color:#00FF88;'>+ $250 Today</div></div>", unsafe_allow_html=True)
+            if valid_email and valid_password:
+                st.session_state.logged_in = True
+                st.session_state.login_time = time.time()
+                st.rerun()
+            else:
+                st.error("Authentication failed.")
 
-c1, c2 = st.columns(2)
-with c1:
-    st.markdown("<div class='gold-card'><div style='color:#888;'>WIN RATE</div><div style='font-size:24px; color:#FFD700;'><b>78%</b></div></div>", unsafe_allow_html=True)
-with c2:
-    st.markdown("<div class='gold-card'><div style='color:#888;'>OPEN POSITIONS</div><div style='font-size:24px; color:#FFD700;'><b>2</b></div></div>", unsafe_allow_html=True)
+        st.stop()
+else:
+    st.warning("PREVIEW MODE — Configure owner credentials before publishing this app.")
 
-st.markdown("<div class='gold-card'><b>🔗 CONNECT DERIV</b></div>", unsafe_allow_html=True)
-token = st.text_input("Deriv API Token", type="password", placeholder="Paste Deriv API Token", label_visibility="collapsed", key="deriv_token")
-if st.button("CONNECT TO DERIV"):
-    if token:
-        st.success("✅ Connected to Deriv")
-    else:
-        st.warning("Paste your Deriv token first")
+# -----------------------------
+# HEADER
+# -----------------------------
+left, right = st.columns([3, 1])
 
-st.write("### TRADE MODE")
-a, b, c = st.columns(3)
-with a:
-    if st.button("SAFE"):
-        st.session_state.mode = "SAFE"
-with b:
-    if st.button("MEDIUM"):
-        st.session_state.mode = "MEDIUM"
-with c:
-    if st.button("BEAST"):
-        st.session_state.mode = "BEAST"
-st.markdown(f"<div style='text-align:center; color:#FFD700;'>Mode: {st.session_state.mode}</div>", unsafe_allow_html=True)
+with left:
+    st.markdown("""
+    <div class="brand">SMC KING</div>
+    <div class="subbrand">INSTITUTIONAL SCALPING TERMINAL</div>
+    """, unsafe_allow_html=True)
 
-st.write("### STRATEGY")
-s1, s2, s3, s4 = st.columns(4)
-with s1:
-    if st.button("ICT"):
-        st.session_state.strategy = "ICT"
-with s2:
-    if st.button("SMC"):
-        st.session_state.strategy = "SMC"
-with s3:
-    if st.button("ZONE"):
-        st.session_state.strategy = "ZONE"
-with s4:
-    if st.button("CHECK ALL"):
-        st.session_state.strategy = "CHECK ALL"
-st.markdown(f"<div style='text-align:center; color:#FFD700;'>Strategy: {st.session_state.strategy}</div>", unsafe_allow_html=True)
+with right:
+    st.markdown('<div class="status">● SYSTEM ONLINE</div>', unsafe_allow_html=True)
 
-st.write("### UPLOAD CHART")
-uploaded = st.file_uploader("Upload MT5 Chart", type=["png", "jpg", "jpeg"], label_visibility="collapsed")
-if uploaded:
-    st.image(uploaded)
-    strat = st.session_state.strategy
-    if strat in ["ICT", "CHECK ALL"]:
-        st.markdown("<div class='gold-card'>ICT: Sweep YES - MSS YES - FVG YES<br><b>Score 8/10 - TAKE</b></div>", unsafe_allow_html=True)
-    if strat in ["SMC", "CHECK ALL"]:
-        st.markdown("<div class='gold-card'>SMC: BOS YES - Order Block YES<br><b>Score 7/10 - TAKE</b></div>", unsafe_allow_html=True)
-    if strat in ["ZONE", "CHECK ALL"]:
-        st.markdown("<div class='gold-card'>ZONE: Price at Supply<br><b>Score 7/10 - TAKE</b></div>", unsafe_allow_html=True)
+st.markdown('<div class="gold-line"></div>', unsafe_allow_html=True)
 
-st.write("### LIVE SIGNALS")
-st.markdown("<div class='gold-card'>GBPUSD - SELL - Entry 1.28403 - SL 1.28568 - TP 1.28154</div>", unsafe_allow_html=True)
-st.markdown("<div class='gold-card'>EURUSD - WAITING - Demand Zone</div>", unsafe_allow_html=True)
-st.markdown("<div class='gold-card'>GOLD - SELL - Waiting for Supply Zone</div>", unsafe_allow_html=True)
+# -----------------------------
+# NAVIGATION
+# -----------------------------
+pages = ["OVERVIEW", "MARKETS", "AI ANALYSIS", "TRADING", "SETTINGS"]
 
-st.markdown("<p class='small'>This is not financial advice. Trade at your own risk.</p>", unsafe_allow_html=True)
+st.session_state.page = st.radio(
+    "Navigation",
+    pages,
+    index=pages.index(st.session_state.page),
+    horizontal=True,
+    label_visibility="collapsed"
+)
+
+st.markdown('<div class="gold-line"></div>', unsafe_allow_html=True)
+
+# -----------------------------
+# OVERVIEW
+# -----------------------------
+if st.session_state.page == "OVERVIEW":
+
+    st.markdown('<div class="section-title">ACCOUNT OVERVIEW</div>', unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="panel">
+        <div class="panel-label">DERIV MT5 ACCOUNT BALANCE</div>
+        <div class="panel-value">NOT CONNECTED</div>
+        <div class="panel-note">Waiting for verified MT5 account data</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        st.markdown("""
+        <div class="panel">
+            <div class="panel-label">WIN RATE</div>
+            <div class="panel-value">--</div>
+            <div class="panel-note">Awaiting trade history</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c2:
+        st.markdown("""
+        <div class="panel">
+            <div class="panel-label">OPEN POSITIONS</div>
+            <div class="panel-value">--</div>
+            <div class="panel-note">Awaiting MT5 connection</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-title">SYSTEM STATUS</div>', unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="panel">
+        <div class="panel-label">MT5 EXECUTION BRIDGE</div>
+        <div class="panel-value" style="font-size:17px">NOT CONNECTED</div>
+        <div class="panel-note">A running MT5 terminal or compatible VPS is required.</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+# -----------------------------
+# MARKETS
+# -----------------------------
+elif st.session_state.page == "MARKETS":
+
+    st.markdown('<div class="section-title">MARKET WATCH</div>', unsafe_allow_html=True)
+
+    for symbol in ["EURUSD", "GBPUSD", "XAUUSD"]:
+        st.markdown(f"""
+        <div class="panel">
+            <div class="panel-label">{symbol}</div>
+            <div class="panel-value" style="font-size:17px">WAITING FOR LIVE DATA</div>
+            <div class="panel-note">Price feed not connected</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+# -----------------------------
+# AI ANALYSIS
+# -----------------------------
+elif st.session_state.page == "AI ANALYSIS":
+
+    st.markdown('<div class="section-title">SMART MONEY ANALYSIS</div>', unsafe_allow_html=True)
+
+    st.selectbox(
+        "Trading strategy",
+        ["CHECK ALL", "ICT", "SMC", "ZONE"],
+        key="strategy"
+    )
+
+    uploaded = st.file_uploader(
+        "Upload MT5 chart",
+        type=["png", "jpg", "jpeg"]
+    )
+
+    if uploaded:
+        st.image(uploaded, use_container_width=True)
+
+        st.markdown("""
+        <div class="panel">
+            <div class="panel-label">CHART STATUS</div>
+            <div class="panel-value" style="font-size:17px">IMAGE RECEIVED</div>
+            <div class="panel-note">
+                Image preview only. Automated chart analysis has not yet been connected.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="panel">
+        <div class="panel-label">ANALYSIS MODULES</div>
+        <div class="panel-note">Liquidity sweep · BOS · CHoCH · Order Block · FVG · Retest</div>
+        <div class="panel-value" style="font-size:16px">AWAITING ANALYSIS ENGINE</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+# -----------------------------
+# TRADING
+# -----------------------------
+elif st.session_state.page == "TRADING":
+
+    st.markdown('<div class="section-title">TRADE CONTROL</div>', unsafe_allow_html=True)
+
+    st.selectbox(
+        "Trading mode",
+        ["SAFE", "MEDIUM", "BEAST"],
+        key="mode"
+    )
+
+    risk = st.slider("Risk per trade (%)", 0.1, 2.0, 1.0, 0.1)
+
+    st.markdown(f"""
+    <div class="panel">
+        <div class="panel-label">SELECTED RISK</div>
+        <div class="panel-value">{risk:.1f}%</div>
+        <div class="panel-note">Risk setting only. No orders will be placed.</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.warning("Live execution is disabled until the MT5 bridge and risk controls are tested.")
+
+# -----------------------------
+# SETTINGS
+# -----------------------------
+elif st.session_state.page == "SETTINGS":
+
+    st.markdown('<div class="section-title">SYSTEM SETTINGS</div>', unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="panel">
+        <div class="panel-label">BROKER</div>
+        <div class="panel-value" style="font-size:18px">DERIV MT5</div>
+        <div class="panel-note">MT5 integration pending</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="panel">
+        <div class="panel-label">SECURITY</div>
+        <div class="panel-note">Never paste your Deriv password or API token into public code.</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if st.button("LOG OUT", use_container_width=True):
+        st.session_state.logged_in = False
+        st.rerun()
+
+# -----------------------------
+# FOOTER
+# -----------------------------
+st.markdown("""
+<div class="small-print">
+    SMC KING · INSTITUTIONAL EDITION<br>
+    Market data and trading execution are not connected yet.<br>
+    Trading involves risk. This is not financial advice.
+</div>
+""", unsafe_allow_html=True)
